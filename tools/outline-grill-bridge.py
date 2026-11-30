@@ -68,7 +68,7 @@ OUTLINE_QUESTION_BANK = [
     {
         "id": "OQ01",
         "domain": "五卷结构",
-        "question": "《辅助之道》为什么要分五卷？每卷的核心冲突是什么？为什么是这个顺序？",
+        "question": "本书为什么要分五卷？每卷的核心冲突是什么？为什么是这个顺序？",
         "follow_up": [
             "如果只有四卷，哪一卷会被合并或删除？为什么？",
             "如果要有六卷，多出来的那一卷会在哪里插入？讲什么？",
@@ -138,8 +138,8 @@ OUTLINE_QUESTION_BANK = [
         "domain": "伏笔分布",
         "question": "哪些伏笔需要提前埋？哪些伏笔该提前收？伏笔太多会怎样？",
         "follow_up": [
-            "鉴灵匣的秘密分几层揭示？每层对应哪一章？",
-            "天机阁的暗线伏笔有哪些？什么时候收？",
+            "{金手指名}的秘密分几层揭示？每层对应哪一章？",
+            "主要势力（{势力名}）的暗线伏笔有哪些？什么时候收？",
             "伏笔埋得太早会剧透，埋得太晚会遗忘，怎么平衡？",
             "有没有伏笔埋了但忘记收了的情况？怎么预防？",
         ],
@@ -198,6 +198,7 @@ def generate_volume_brief(volume_num: int, answers: Dict, project_dirs: Dict) ->
     thrill_schedule = answers.get("OQ03", {}).get("answer", "待设计")
     key_turning_points = answers.get("OQ04", {}).get("answer", "待定义")
     foreshadowing = answers.get("OQ05", {}).get("answer", "待规划")
+    golden_finger = (answers.get("golden_finger") or "").strip() or "{金手指名}"
 
     # 生成 YAML
     brief = f"""# 第{volume_num}卷细纲
@@ -210,7 +211,7 @@ def generate_volume_brief(volume_num: int, answers: Dict, project_dirs: Dict) ->
 - **卷号**：第{volume_num}卷
 - **章节范围**：待确认（基于 OQ02 答案）
 - **核心冲突**：{vol_conflict}
-- **目标字数**：待计算（章节数 × 2500字）
+- **目标字数**：待计算（默认按 2500字/章 估；定稿以 outline.json 各章 word_count_target 为准）
 
 ## 爽点节奏
 {thrill_schedule}
@@ -225,7 +226,7 @@ def generate_volume_brief(volume_num: int, answers: Dict, project_dirs: Dict) ->
 - 不得违反 world/core-logic.md 中的铁律
 - 每章必须有明确的爽点层级（L1-L4）
 - 场景切换必须有过渡桥段
-- 金手指鉴灵匣始终隐藏，不得提前暴露
+- 金手指（{golden_finger}）始终隐藏，不得提前暴露
 
 ## 与上下卷的衔接
 - **上一卷结尾钩子**：待填充
@@ -288,23 +289,29 @@ def cmd_build(args):
     print("=" * 60)
     print()
 
-    # 检查决策树
-    if not workspace_tree.exists():
+    # 检查决策树：workspace（追问现场）→ 项目目录（已归档）双位置查找
+    # 2026-12-01：workspace 是临时层（丢失过 4 次），树归档在项目目录也要能读
+    tree_path = workspace_tree if workspace_tree.exists() else (
+        project_tree if project_tree.exists() else None
+    )
+    if not tree_path:
         print("❌ 未找到 DECISION-TREE.md")
-        print(f"   预期位置: {workspace_tree}")
+        print(f"   查找过: {workspace_tree}")
+        print(f"         {project_tree}")
         print()
         print("请先运行追问：")
         print(f"  python3 {TOOLS_DIR / 'outline-grill-bridge.py'} start --project {args.project}")
         sys.exit(1)
 
-    print(f"✅ 找到决策树: {workspace_tree}")
+    print(f"✅ 找到决策树: {tree_path}")
     print()
 
-    # 复制到项目目录
-    project_tree.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(workspace_tree, project_tree)
-    print(f"✅ 已复制到项目目录: {project_tree}")
-    print()
+    # 复制到项目目录（从项目目录读到的就无需复制）
+    if tree_path != project_tree:
+        project_tree.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(tree_path, project_tree)
+        print(f"✅ 已复制到项目目录: {project_tree}")
+        print()
 
     # 加载决策树
     decision_tree = load_decision_tree(project_dirs)
@@ -314,8 +321,14 @@ def cmd_build(args):
 
     # 提取大纲答案
     answers = extract_outline_answers(decision_tree)
-    print(f"✅ 提取到 {len(answers)} 个大纲相关问题答案")
+    real_answers = {k: v for k, v in answers.items()
+                    if isinstance(v, dict) and v.get("answer") not in (None, "", "待定")}
+    print(f"✅ 提取到 {len(real_answers)} 个大纲相关问题答案（OQ01~OQ05）")
     print()
+    if not real_answers:
+        print("❌ 决策树中没有任何 OQ 大纲答案（只有世界包 Q01~Q05）——拒绝生成全'待定'卷纲")
+        print("   先运行 start 进行大纲追问，或在 DECISION-TREE.md 补 OQ01~OQ05 章节")
+        sys.exit(1)
 
     # 生成各卷细纲
     outline_dir = project_dirs["outline"]

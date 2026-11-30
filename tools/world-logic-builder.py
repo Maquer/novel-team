@@ -124,18 +124,37 @@ def load_decision_tree(project_dirs: Dict) -> Optional[Dict]:
     return tree
 
 
+def _project_title(project_dirs: Dict) -> str:
+    """从 outline.json work 节点取书名，取不到退回项目 ID"""
+    try:
+        data = json.loads((project_dirs["outline"] / "outline.json").read_text(encoding="utf-8"))
+        for node in data.get("nodes", {}).values():
+            if node.get("level") == "work" and node.get("title"):
+                return node["title"]
+    except Exception:
+        pass
+    return project_dirs["root"].name
+
+
 def generate_core_logic(question_answers: Dict, project_dirs: Dict) -> Dict[str, str]:
-    """根据追问答案生成核心逻辑文档内容"""
+    """根据追问答案生成核心逻辑文档内容
+
+    2026-12-01 审计#5 修复：不再输出《辅助之道》罐头内容——
+    书名从 outline.json 取，答案缺失标"待补充"，铁律只给待提炼骨架。
+    """
     today = datetime.now().strftime("%Y-%m-%d")
+    book = _project_title(project_dirs)
     
-    # 提取各字段（简化版，实际需要解析决策树格式）
-    q01 = question_answers.get("Q01：力量体系的代价", "")
-    q02 = question_answers.get("Q02：社会结构的根源", "")
-    q03 = question_answers.get("Q03：核心矛盾的发动机", "")
-    q04 = question_answers.get("Q04：主角的特殊性", "")
-    q05 = question_answers.get("Q05：第一卷具体任务", "")
+    def _a(key: str) -> str:
+        return question_answers.get(key, "").strip() or "（决策树未提供答案，待补充）"
     
-    core_logic = f"""# 《辅助之道》世界核心逻辑
+    q01 = _a("Q01：力量体系的代价")
+    q02 = _a("Q02：社会结构的根源")
+    q03 = _a("Q03：核心矛盾的发动机")
+    q04 = _a("Q04：主角的特殊性")
+    q05 = _a("Q05：第一卷具体任务")
+    
+    core_logic = f"""# 《{book}》世界核心逻辑
 
 > 生成日期：{today}
 > 来源：grill-me 追问 + 交叉验证
@@ -194,60 +213,49 @@ def generate_core_logic(question_answers: Dict, project_dirs: Dict) -> Dict[str,
 
 """
     
-    iron_laws = f"""# 《辅助之道》世界铁律
+    iron_laws = f"""# 《{book}》世界铁律
 
 > 生成日期：{today}
 > 来源：Phase 1 追问 → Phase 2 验证
+> 状态：skeleton（内容须从 Q01~Q05 答案提炼，禁止凭空填）
 
-## 力量铁律
-
+## 力量铁律（从 Q01 答案提炼）
 | ID | 内容 | 违反后果 | 来源 Q |
 |----|------|---------|--------|
-| IL001 | 大境差一阶=绝对压制 | P0 阻断 | Q01 |
-| IL002 | 小境差=可逆 | P1 警告 | Q01 |
-| IL003 | 突破需契机 | P0 阻断 | Q01 |
+| IL001 | 待提炼：Q01 中的越级/代价规则 | 待定 | Q01 |
+| IL002 | 待提炼：Q01 中的上限/约束规则 | 待定 | Q01 |
 
-## 社会铁律
-
+## 社会铁律（从 Q02 答案提炼）
 | ID | 内容 | 违反后果 | 来源 Q |
 |----|------|---------|--------|
-| SL001 | 杂役不得越权指点 | P1 警告 | Q02 |
-| SL002 | 低层不接触高阶资源 | P0 阻断 | Q02 |
+| SL001 | 待提炼：Q02 中的阶层/资源规则 | 待定 | Q02 |
 
-## 矛盾铁律
-
+## 矛盾铁律（从 Q03 答案提炼）
 | ID | 内容 | 违反后果 | 来源 Q |
 |----|------|---------|--------|
-| CL001 | 天机阁中立原则 | P1 警告 | Q03 |
-| CL002 | 鉴灵匣必须隐藏 | P0 阻断 | Q04 |
+| CL001 | 待提炼：Q03 中各方立场的不可调和点 | 待定 | Q03 |
 
-## 主角铁律
-
+## 主角铁律（从 Q04 答案提炼）
 | ID | 内容 | 违反后果 | 来源 Q |
 |----|------|---------|--------|
-| PL001 | 林辰不得主动暴露金手指 | P0 阻断 | Q04 |
-| PL002 | 每用一诀增加刻纹（暴露风险） | P1 警告 | Q04 |
+| PL001 | 待提炼：Q04 中主角特殊性边界（如金手指暴露限制） | 待定 | Q04 |
 
-## 任务铁律
-
+## 任务铁律（从 Q05 答案提炼）
 | ID | 内容 | 违反后果 | 来源 Q |
 |----|------|---------|--------|
-| TL001 | 第一卷任务必须在 Ch15 前启动 | P1 警告 | Q05 |
-| TL002 | 任务失败必须有后果 | P0 阻断 | Q05 |
+| TL001 | 待提炼：Q05 中第一卷任务与时限 | 待定 | Q05 |
 
 ---
 
-## 铁律与 gate-check 对接
+## 铁律与 gate-check 对接（按 ID 前缀路由）
 
-| 铁律 ID | gate-check 插件 | 检查方式 |
+| ID 前缀 | gate-check 插件 | 检查方式 |
 |--------|----------------|---------|
-| IL001 | fact_consistency | 境界匹配检查 |
-| IL002 | fact_consistency | 同境界胜负合理性 |
-| SL001 | protocol | 行为合理性检查 |
-| SL002 | forbidden_words | 越级资源检测 |
-| CL002 | hook | 金手指暴露风险 |
-| PL001 | fact_consistency | 知情边界检查 |
-| PL002 | discipline | 刻纹计数检查 |
+| IL | fact_consistency | 境界匹配检查 |
+| SL | protocol | 行为合理性检查 |
+| CL | hook | 矛盾/伏笔检查 |
+| PL | fact_consistency | 知情边界检查 |
+| TL | discipline | 任务/进度检查 |
 
 """
     
@@ -330,19 +338,19 @@ def cmd_build(args):
     # 生成逻辑文件
     outputs = generate_core_logic(question_answers, project_dirs)
     
-    # 写入文件
+    # 写入文件（默认拒绝覆盖已有文件，防手填内容被重新生成冲掉）
     world_dir = project_dirs["world"]
     world_dir.mkdir(parents=True, exist_ok=True)
     
-    # core-logic.md
-    logic_path = world_dir / "core-logic.md"
-    logic_path.write_text(outputs["core_logic"], encoding="utf-8")
-    print(f"✅ 已写入: {logic_path}")
-    
-    # iron-laws.md
-    laws_path = world_dir / "iron-laws.md"
-    laws_path.write_text(outputs["iron_laws"], encoding="utf-8")
-    print(f"✅ 已写入: {laws_path}")
+    force = getattr(args, "force", False)
+    for fname, content in (("core-logic.md", outputs["core_logic"]),
+                           ("iron-laws.md", outputs["iron_laws"])):
+        fpath = world_dir / fname
+        if fpath.exists() and not force:
+            print(f"⏭️  {fpath.name} 已存在，跳过（加 --force 覆盖）")
+            continue
+        fpath.write_text(content, encoding="utf-8")
+        print(f"✅ 已写入: {fpath}")
     
     # 更新 world-pack.json（追加核心逻辑条目）
     pack_path = world_dir / "world-pack.json"
@@ -470,6 +478,7 @@ def main():
         sub_cmd.add_argument("--project", "-p", required=True, help="项目 ID（如 helper-creator）")
         if sub_cmd.prog.endswith("build"):
             sub_cmd.add_argument("--skip-grill", action="store_true", help="跳过 Phase 1，直接落地")
+            sub_cmd.add_argument("--force", action="store_true", help="覆盖已存在的 world/ 文件（默认跳过）")
 
     args = parser.parse_args()
 
