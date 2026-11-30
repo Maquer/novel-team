@@ -30,6 +30,7 @@ CHECK_ORDER = [
     "cliche",
     "disciplines",
     "psychological_depth",
+    "cross_chapter",
 ]
 
 from novelkit.checks import (  # noqa: F401,E402
@@ -47,4 +48,5 @@ from novelkit.checks import (  # noqa: F401,E402
     cliche,
     disciplines,
     psychological_depth,
+    cross_chapter,
 )
