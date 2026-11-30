@@ -57,7 +57,7 @@
       "name": "去AI味师",
       "department": "quality",
       "responsibilities": ["去AI味检测", "文风优化", "指纹蒸馏"],
-      "tools": ["anti-ai-12.py", "novel-humanizer.py", "fusion-engine.py", "guard-v6.py", "clean_commas.py"],
+      "tools": ["anti-ai-12.py", "novel-humanizer.py", "guard-v6.py", "clean_commas.py"],
       "authority": "medium"
     },
     {

@@ -194,16 +194,6 @@
       },
       "output_format": "json"
     },
-    "fusion-engine": {
-      "name": "指纹蒸馏引擎",
-      "description": "5源文→公约数，剔除作者指纹",
-      "file": "tools/fusion-engine.py",
-      "usage": "python fusion-engine.py fuse --sources s1.md s2.md s3.md",
-      "params": {
-        "fuse": "--output fused.md"
-      },
-      "output_format": "json"
-    },
     "batch-replace": {
       "name": "批量改词工具",
       "description": "文件夹批量替换，支持预览和备份",
@@ -264,16 +254,6 @@
       },
       "output_format": "json"
     },
-    "llm-integrator": {
-      "name": "LLM API集成",
-      "description": "多模型调用，Token统计，成本控制",
-      "file": "tools/llm-integrator.py",
-      "usage": "python llm-integrator.py {chat|complete|stream|stats}",
-      "params": {
-        "chat": "--model glm --messages messages.json"
-      },
-      "output_format": "json"
-    },
     "knowledge-base": {
       "name": "AI拆书知识库",
       "description": "7维知识提取，支持URL抓取",
@@ -311,7 +291,7 @@
       "name": "章节创作流程",
       "steps": [
         {"step": 1, "actor": "outline_designer", "skill": "outline-builder", "action": "add-chapter"},
-        {"step": 2, "actor": "lead_writer", "skill": "llm-integrator", "action": "chat"},
+        {"step": 2, "actor": "lead_writer", "skill": "run_models.sh(minis-model-use)", "action": "chat"},
         {"step": 3, "actor": "lead_writer", "skill": "plot-analyzer", "action": "analyze"},
         {"step": 4, "actor": "writer", "skill": "batch-replace", "action": "replace"},
         {"step": 5, "actor": "editor", "skill": "gate-check", "action": "check"},
@@ -338,8 +318,7 @@
         {"step": 2, "actor": "editor", "skill": "guard-v6", "action": "check"},
         {"step": 3, "actor": "editor", "skill": "fact-ledger", "action": "list-facts"},
         {"step": 4, "actor": "style_optimizer", "skill": "anti-ai-12", "action": "check"},
-        {"step": 5, "actor": "style_optimizer", "skill": "novel-humanizer", "action": "check"},
-        {"step": 6, "actor": "style_optimizer", "skill": "fusion-engine", "action": "fuse"}
+        {"step": 5, "actor": "style_optimizer", "skill": "novel-humanizer", "action": "check"}
       ]
     }
   }

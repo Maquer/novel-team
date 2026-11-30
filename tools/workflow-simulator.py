@@ -77,7 +77,7 @@ class WorkflowSimulator:
     # 章节创作流程定义
     CHAPTER_CREATION_FLOW = [
         {"step": 1, "name": "大纲设计", "actor": "outline_designer", "tool": "outline-builder", "action": "add-chapter", "duration": 30},
-        {"step": 2, "name": "LLM创作", "actor": "lead_writer", "tool": "llm-integrator", "action": "chat", "duration": 120},
+        {"step": 2, "name": "LLM创作", "actor": "lead_writer", "tool": "multi-model/run_models.sh", "action": "chat", "duration": 120},
         {"step": 3, "name": "剧情分析", "actor": "lead_writer", "tool": "plot-analyzer", "action": "analyze", "duration": 15},
         {"step": 4, "name": "批量处理", "actor": "writer", "tool": "batch-replace", "action": "replace", "duration": 20},
         {"step": 5, "name": "门禁检查", "actor": "editor", "tool": "gate-check", "action": "check", "duration": 25},
@@ -103,7 +103,6 @@ class WorkflowSimulator:
         {"step": 3, "name": "事实核验", "actor": "editor", "tool": "fact-ledger", "action": "list-facts", "duration": 15},
         {"step": 4, "name": "去AI味检测", "actor": "style_optimizer", "tool": "anti-ai-12", "action": "check", "duration": 18},
         {"step": 5, "name": "深度去AI味", "actor": "style_optimizer", "tool": "novel-humanizer", "action": "check", "duration": 20},
-        {"step": 6, "name": "指纹蒸馏", "actor": "style_optimizer", "tool": "fusion-engine", "action": "fuse", "duration": 30},
     ]
     
     def __init__(self):
