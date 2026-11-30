@@ -37,8 +37,8 @@
       "id": "character-create",
       "title": "角色设计器",
       "category": "character",
-      "path": "待创建",
-      "description": "用于主要角色和配角设计",
+      "path": "categories/character.md",
+      "description": "用于主要角色和配角设计，产物落 projects/<id>/characters/*.json（name/realm/role_in_chapter 对接细纲生成）",
       "variables": ["角色姓名", "年龄", "身份", "性格关键词", "背景故事", "核心动机", "外貌特征"],
       "usage_count": 0,
       "tags": ["角色", "人物", "设计"]
@@ -47,8 +47,8 @@
       "id": "world-create",
       "title": "世界观构建器",
       "category": "worldbuilding",
-      "path": "待创建",
-      "description": "用于世界设定和背景构建",
+      "path": "categories/worldbuilding.md",
+      "description": "用于世界设定和背景构建，含铁律表模板（IL/SL/CL/PL/TL，对接 world-logic-builder 与 gate-check）",
       "variables": ["世界名称", "时代背景", "力量体系", "地理环境", "社会结构", "主要势力"],
       "usage_count": 0,
       "tags": ["世界观", "设定", "背景"]
@@ -57,8 +57,8 @@
       "id": "polish-content",
       "title": "内容润色器",
       "category": "polish",
-      "path": "待创建",
-      "description": "用于全文润色和优化",
+      "path": "categories/chapter.md",
+      "description": "全文润色复用 chapter.md 模板B（优化模式）；整章级优化建议配合 gate-check --fix-order 使用",
       "variables": ["原文", "问题诊断", "优化方向"],
       "usage_count": 0,
       "tags": ["润色", "优化", "修改"]
