@@ -210,36 +210,121 @@ def load_volume_brief(project_dirs: Dict, volume_num: int) -> Optional[Dict]:
     return load_yaml_simple(brief_path)
 
 
+def load_outline_nodes(project_dirs: Dict) -> Optional[Dict]:
+    """加载 outline.json（节点图格式：work/volume/chapter）"""
+    path = project_dirs["outline"] / "outline.json"
+    if not path.exists():
+        return None
+    data = load_json(path)
+    return data.get("nodes") if data else None
+
+
+def node_to_chapter(node: Dict) -> Dict:
+    """outline.json 章节节点 → 细纲章节数据（映射，不虚构）"""
+    kps = node.get("key_points") or []
+    thrill = "未标注"
+    for kp in kps:
+        m = re.search(r"L(\d)", kp)
+        if m:
+            thrill = f"L{m.group(1)}"
+            break
+    hooks = [kp for kp in kps if "钩" in kp]
+    reveals = [kp for kp in kps if "钩" not in kp]
+    return {
+        "chapter": int(node["node_id"].split("-")[1]),
+        "title": node.get("title", "待定"),
+        "scene": "待定",
+        "characters": [],
+        "conflict": node.get("summary", "待定"),
+        "thrill_level": thrill,
+        "info_reveal": "\n".join(reveals) if reveals else node.get("summary", "待定"),
+        "hook": "\n".join(hooks) if hooks else "待定",
+        "word_count_target": node.get("word_count_target") or None,
+    }
+
+
+def volume_from_outline(outline_nodes: Optional[Dict], volume_num: int, fallback_ch: int) -> Optional[Dict]:
+    """从 outline.json 卷节点构造 volume_brief（yaml 缺失时的数据源）"""
+    if not outline_nodes:
+        return None
+    vol_id = f"vol-{volume_num:03d}"
+    vol_node = outline_nodes.get(vol_id)
+    if not vol_node:
+        return None
+    chs = sorted(
+        int(k.split("-")[1])
+        for k, v in outline_nodes.items()
+        if v.get("level") == "chapter" and v.get("parent_id") == vol_id
+    )
+    rng = [chs[0], chs[-1]] if chs else [fallback_ch, fallback_ch]
+    return {
+        "volume": {"id": str(volume_num), "title": vol_node.get("title", ""), "chapter_range": rng},
+        "chapters": [],
+    }
+
+
+def ensure_critical_data(characters: Dict, world_logic: Dict, allow_partial: bool, where: str) -> None:
+    """关键字段缺失即报错（2026-12-01 审计#4：不静默发"待定"版）"""
+    missing = []
+    if not characters:
+        missing.append("characters/ 角色档案为空（人物小传待补）")
+    if not world_logic.get("laws"):
+        missing.append("world/iron-laws.md 未解析出任何铁律表")
+    if missing and not allow_partial:
+        print(f"❌ [{where}] 关键数据缺失，拒绝生成静默待定版：", file=sys.stderr)
+        for m in missing:
+            print(f"   - {m}", file=sys.stderr)
+        print("   补齐后重跑，或加 --allow-partial 明确接受骨架。", file=sys.stderr)
+        sys.exit(2)
+
+
 def generate_chapter_brief(
     chapter_num: int,
     volume_brief: Dict,
     world_logic: Dict,
     characters: Dict,
     project_dirs: Dict,
+    outline_nodes: Optional[Dict] = None,
+    allow_partial: bool = False,
 ) -> str:
     """生成单章细纲"""
     today = datetime.now().strftime("%Y-%m-%d")
     
-    # 从卷细纲找到对应章节
-    chapters = volume_brief.get("chapters", [])
+    # 章节数据解析：卷细纲 yaml → outline.json → 报错（不静默造"待定"）
+    chapters = (volume_brief or {}).get("chapters", [])
     chapter_data = None
     for ch in chapters:
         if ch.get("chapter") == chapter_num:
             chapter_data = ch
             break
     
+    data_source = "vol-brief.yaml"
+    if not chapter_data and outline_nodes:
+        node = outline_nodes.get(f"ch-{chapter_num:04d}")
+        if node and node.get("level") == "chapter":
+            chapter_data = node_to_chapter(node)
+            data_source = "outline.json"
+    
     if not chapter_data:
-        # 如果没有预定义章节，生成通用模板
+        if not allow_partial:
+            print(
+                f"❌ 第{chapter_num}章在大纲中不存在（vol-brief.yaml 与 outline.json 均无此章）。\n"
+                f"   静默生成\"待定\"细纲已被禁止（2026-12-01 审计#4）。\n"
+                f"   请先补大纲，或加 --allow-partial 明确接受全待定骨架。",
+                file=sys.stderr,
+            )
+            sys.exit(2)
         chapter_data = {
             "chapter": chapter_num,
             "title": f"第{chapter_num}章",
             "scene": "待定",
             "characters": [],
             "conflict": "待定",
-            "thrill_level": "L1",
+            "thrill_level": "未标注",
             "info_reveal": "待定",
             "hook": "待定",
         }
+        data_source = "骨架（--allow-partial）"
     
     # 提取关键信息
     title = chapter_data.get("title", f"第{chapter_num}章")
@@ -262,6 +347,10 @@ def generate_chapter_brief(
     law_table = []
     for law_id, law_data in world_logic["laws"].items():
         law_table.append(f"- **{law_id}**: {law_data['content']} → {law_data['consequence']}")
+    law_block = "\n".join(law_table) if law_table else "⚠️ 未加载到任何铁律——请先补齐 world/iron-laws.md（IL/SL/CL/PL/TL 表格）"
+    
+    word_target = chapter_data.get("word_count_target")
+    word_target = f"{word_target}字（来自大纲）" if word_target else "2000-3000字（大纲未设 word_count_target，取默认）"
     
     # 生成细纲
     brief = f"""# 第{chapter_num}章细纲：《{title}》
@@ -269,7 +358,8 @@ def generate_chapter_brief(
 > 生成日期：{today}
 > 所属卷：第{volume_brief.get('volume', {}).get('id', '1')}卷（{volume_brief.get('volume', {}).get('chapter_range', [chapter_num, chapter_num])}章）
 > 爽点层级：{thrill}
-> 字数目标：2000-3000
+> 字数目标：{word_target}
+> 数据来源：{data_source}
 
 ## 基础信息
 - **章节**：{chapter_num}
@@ -284,6 +374,9 @@ def generate_chapter_brief(
     
     for c in char_details:
         brief += f"| {c['name']} | {c['realm']} | {c['reason']} | 待定 |\n"
+    
+    if not char_details:
+        brief += "\n（⚠️ characters/ 无角色档案，角色详情待补——请先填 projects/<id>/characters/*.json）\n"
     
     brief += f"""
 ## 核心冲突
@@ -303,19 +396,12 @@ def generate_chapter_brief(
 ## 章末钩子
 {hook}
 
-## 世界包约束
-| 约束类型 | 具体内容 | 违反后果 |
-|---------|---------|---------|
-| 境界匹配 | 大境差一阶=绝对压制 | P0 阻断 |
-| 资源限制 | 低层不接触高阶资源 | P0 阻断 |
-| 知情边界 | 角色只能知道它该知道的 | P0 阻断 |
-| 金手指隐藏 | 鉴灵匣不得暴露 | P0 阻断 |
+## 世界铁律（来自 world/iron-laws.md，逐条生效）
+{law_block}
 
-## 写作禁忌
-- 不得提前揭示鉴灵匣功能
-- 不得让林辰主动暴露能力
+## 写作禁忌（通用项；项目专属禁忌以铁律为准）
 - 场景过渡需自然（禁止硬切）
-- 不得使用现代词汇（秒/分钟/℃等）
+- 角色只能知道它该知道的信息
 
 ## 场景过渡要求
 - **上一章结尾**：待定（查看 ch{chapter_num-1}.md）
@@ -344,18 +430,29 @@ def cmd_generate(args):
     # 加载依赖数据
     world_logic = load_world_logic(project_dirs)
     characters = load_characters(project_dirs)
+    outline_nodes = load_outline_nodes(project_dirs)
     
     # 确定卷号
     volume_num = args.volume if args.volume else 1
     
-    # 加载卷细纲
+    # 加载卷细纲：优先 yaml，退回 outline.json 卷节点
     volume_brief = load_volume_brief(project_dirs, volume_num)
     if not volume_brief:
-        print(f"⚠️ 未找到 vol-{volume_num:03d}-brief.yaml，使用通用模板")
-        volume_brief = {
-            "volume": {"id": str(volume_num), "chapter_range": [args.chapter, args.chapter]},
-            "chapters": []
-        }
+        volume_brief = volume_from_outline(outline_nodes, volume_num, args.chapter)
+    if not volume_brief and not args.allow_partial:
+        print(
+            f"❌ 无大纲数据源：outline/vol-{volume_num:03d}-brief.yaml 缺失，"
+            f"outline/outline.json 也缺失或无 vol-{volume_num:03d} 卷节点。\n"
+            f"   先补大纲，或加 --allow-partial 明确接受骨架。",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    volume_brief = volume_brief or {
+        "volume": {"id": str(volume_num), "chapter_range": [args.chapter, args.chapter]},
+        "chapters": []
+    }
+    
+    ensure_critical_data(characters, world_logic, args.allow_partial, "generate")
     
     # 生成细纲
     brief = generate_chapter_brief(
@@ -364,6 +461,8 @@ def cmd_generate(args):
         world_logic,
         characters,
         project_dirs,
+        outline_nodes=outline_nodes,
+        allow_partial=args.allow_partial,
     )
     
     # 输出
@@ -387,12 +486,20 @@ def cmd_batch(args):
     # 加载依赖数据
     world_logic = load_world_logic(project_dirs)
     characters = load_characters(project_dirs)
+    outline_nodes = load_outline_nodes(project_dirs)
     
-    # 加载卷细纲
+    ensure_critical_data(characters, world_logic, args.allow_partial, "batch")
+    
+    # 加载卷细纲：优先 yaml，退回 outline.json 卷节点
     volume_brief = load_volume_brief(project_dirs, args.volume)
     if not volume_brief:
-        print(f"❌ 未找到 vol-{args.volume:03d}-brief.yaml")
-        sys.exit(1)
+        volume_brief = volume_from_outline(outline_nodes, args.volume, 1)
+    if not volume_brief:
+        print(
+            f"❌ 未找到 vol-{args.volume:03d}-brief.yaml，outline.json 也无 vol-{args.volume:03d} 卷节点",
+            file=sys.stderr,
+        )
+        sys.exit(2)
     
     # 确定章节范围
     chapter_range = volume_brief.get("volume", {}).get("chapter_range", [1, 30])
@@ -425,6 +532,8 @@ def cmd_batch(args):
             world_logic,
             characters,
             project_dirs,
+            outline_nodes=outline_nodes,
+            allow_partial=args.allow_partial,
         )
         
         out_path = outline_dir / f"ch-{ch_num:03d}-brief.md"
@@ -450,6 +559,9 @@ def main():
   
   # 强制覆盖已有细纲
   python3 tools/chapter-brief-generator.py --project helper-creator --chapter 1 --force
+  
+  # 数据缺失时仍要骨架（显式承认，输出会带"待定"标记）
+  python3 tools/chapter-brief-generator.py --project she-shen --chapter 3 --allow-partial
         """
     )
     
@@ -459,6 +571,10 @@ def main():
     parser.add_argument("--batch", "-b", action="store_true", help="批量生成整卷细纲")
     parser.add_argument("--output", "-o", help="输出路径")
     parser.add_argument("--force", "-f", action="store_true", help="强制覆盖已有细纲")
+    parser.add_argument(
+        "--allow-partial", action="store_true",
+        help="角色/铁律/章节数据缺失时仍生成骨架（默认报错退出，防静默'待定'版）"
+    )
     
     args = parser.parse_args()
     
