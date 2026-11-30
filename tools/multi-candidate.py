@@ -131,14 +131,15 @@ class MultiCandidateSelector:
     
     # ============================================================ 正文选优
     
-    def hard_gate_filter(self, candidates: List[Dict]) -> Tuple[List[Dict], List[Dict]]:
+    def hard_gate_filter(self, candidates: List[Dict], prev_chapter_content: str = "") -> Tuple[List[Dict], List[Dict]]:
         """
-        正文三候选硬闸淘汰
+        正文硬闸淘汰
         
         淘汰条件：
-        1. 接缝重复：与上一章结尾重复
-        2. 元语言泄漏：出现AI标识
-        3. 黑名单穿帮词：出现禁用词
+        1. 接缝重复：候选开头与上一章结尾句子重复（真对比上一章）
+        2. 章内复读：相邻完整句重复
+        3. 元语言泄漏：出现AI标识
+        4. 黑名单穿帮词：出现禁用词
         """
         passed = []
         rejected = []
@@ -147,15 +148,19 @@ class MultiCandidateSelector:
             content = cand.get("content", "")
             reject_reasons = []
             
-            # 1. 接缝重复检查
-            if self._check_repetition(content):
+            # 1. 接缝重复检查（对比上一章结尾）
+            if self._check_repetition(content, prev_chapter_content):
                 reject_reasons.append("与上一章结尾重复")
             
-            # 2. 元语言泄漏检查
+            # 2. 章内复读检查
+            if self._check_self_loop(content):
+                reject_reasons.append("章内相邻句复读")
+            
+            # 3. 元语言泄漏检查
             if self._check_meta_language(content):
                 reject_reasons.append("含元语言泄漏")
             
-            # 3. 黑名单穿帮词检查
+            # 4. 黑名单穿帮词检查
             blacklisted = self._check_blacklist(content)
             if blacklisted:
                 reject_reasons.append(f"含黑名单词: {', '.join(blacklisted[:3])}")
@@ -171,13 +176,11 @@ class MultiCandidateSelector:
     
     def compare_style(self, candidates: List[Dict]) -> Dict:
         """
-        文风比较（基于指标）
+        文风指标报告（2026-12-01 审计#8 改造：只出指标，不自动选优）
         
-        指标：
-        1. 段落长度分布
-        2. 对话占比
-        3. 描写密度
-        4. 情绪词频率
+        旧版 style_score = 段落方差*0.5 + (1-对话占比)*30 + (1-情绪词占比)*20，
+        分低者胜——实测把"方差0、对话最密"的复读文本判为最优（奖励最平均）。
+        现改为输出指标供人工挑选。
         """
         if not candidates:
             return {}
@@ -186,47 +189,49 @@ class MultiCandidateSelector:
         for cand in candidates:
             content = cand.get("content", "")
             
-            # 段落长度方差（越低越稳定）
             paragraphs = content.split('\n')
             para_lengths = [len(p) for p in paragraphs if p.strip()]
             avg_len = sum(para_lengths) / len(para_lengths) if para_lengths else 0
             variance = sum((l - avg_len)**2 for l in para_lengths) / len(para_lengths) if para_lengths else 0
             
-            # 对话占比
             dialogue_count = content.count('：') + content.count('"')
             dialogue_ratio = dialogue_count / max(len(content), 1)
             
-            # 情绪词频率
             emotion_words = re.findall(r'[喜怒哀乐惧惊悲恨]', content)
             emotion_ratio = len(emotion_words) / max(len(content), 1)
             
-            # 综合得分（越低越好）
-            style_score = variance * 0.5 + (1 - dialogue_ratio) * 30 + (1 - emotion_ratio) * 20
-            
             scores.append({
                 "candidate_id": cand.get("id", "unknown"),
-                "style_score": style_score,
                 "metrics": {
-                    "para_variance": variance,
-                    "dialogue_ratio": dialogue_ratio,
-                    "emotion_ratio": emotion_ratio,
-                }
+                    "para_variance": round(variance, 1),
+                    "para_avg_len": round(avg_len, 1),
+                    "dialogue_ratio": round(dialogue_ratio, 4),
+                    "emotion_ratio": round(emotion_ratio, 4),
+                    "length": len(content),
+                },
             })
         
-        # 选优（分数最低的最佳）
-        scores.sort(key=lambda x: x["style_score"])
-        
         return {
-            "selected": scores[0] if scores else None,
+            "selected": None,
             "all_scores": scores,
-            "method": "style_comparison"
+            "method": "metrics_report_for_human",
+            "message": "通过硬闸的候选≥2：不自动选优（旧判据奖励最平均文本），指标如上，请人工挑选",
         }
     
     # ============================================================ 辅助方法
     
-    def _check_repetition(self, content: str, threshold: int = 50) -> bool:
-        """检查是否与上一章结尾重复"""
-        # 简化版：检查是否有长重复片段
+    def _check_repetition(self, content: str, prev_chapter_content: str = "", threshold: int = 10) -> bool:
+        """接缝重复：候选开头句子与上一章结尾句子重复（真对比上一章）"""
+        prev = (prev_chapter_content or "").strip()
+        if not prev:
+            return False
+        prev_tail = [s.strip() for s in re.split(r'[。！？]', prev) if s.strip()][-2:]
+        head = [s.strip() for s in re.split(r'[。！？]', content) if s.strip()][:2]
+        prev_set = set(prev_tail)
+        return any(s in prev_set and len(s) >= threshold for s in head)
+    
+    def _check_self_loop(self, content: str, threshold: int = 50) -> bool:
+        """章内复读：相邻完整句重复"""
         sentences = re.split(r'[。！？]', content)
         for i in range(len(sentences) - 1):
             if sentences[i].strip() == sentences[i+1].strip() and len(sentences[i]) > threshold:
@@ -251,10 +256,11 @@ class MultiCandidateSelector:
     def select_prose_candidate(self, candidates: List[Dict], 
                                prev_chapter_content: str = "") -> Dict:
         """
-        正文三候选选择（硬闸淘汰 + 文风比较）
+        正文多候选：硬闸淘汰 → 唯一通过者自动入选，≥2 交人工（附指标）
+        （2026-12-01 审计#8：删除"最平均者胜"的自动打分）
         """
         # 硬闸淘汰
-        passed, rejected = self.hard_gate_filter(candidates)
+        passed, rejected = self.hard_gate_filter(candidates, prev_chapter_content)
         
         result = {
             "rejected": rejected,
@@ -267,16 +273,16 @@ class MultiCandidateSelector:
             result["message"] = "所有候选均被硬闸淘汰，需重新生成"
             return result
         
-        # 文风比较
-        if len(passed) > 1:
-            style_result = self.compare_style(passed)
-            selected = style_result.get("selected")
-            result["selected"] = selected
-            result["method"] = "style_comparison"
-        else:
-            result["selected"] = passed[0]
+        if len(passed) == 1:
+            result["selected"] = {
+                "candidate_id": passed[0].get("id", "unknown"),
+                "metrics": {},
+            }
             result["method"] = "single_candidate"
+            return result
         
+        result.update(self.compare_style(passed))
+        result["method"] = "human_pick"
         return result
 
 
@@ -314,23 +320,33 @@ def cmd_outline(args):
 
 
 def cmd_prose(args):
-    """正文选优"""
+    """正文选优：硬闸淘汰 → 唯一通过自动入选，≥2 交人工（附指标）"""
     selector = MultiCandidateSelector()
     
-    # 模拟三个候选
-    candidates = []
-    for i in range(args.candidates):
-        content = f"这是第{i+1}个候选正文..."
-        if i == 1:
-            content += "不禁感到..."  # 黑名单词
-        candidates.append({
-            "id": f"C{i+1}",
-            "content": content,
-        })
+    if args.candidates_json:
+        import json as _json
+        candidates = _json.load(open(args.candidates_json, encoding="utf-8"))
+        if isinstance(candidates, dict):
+            candidates = candidates.get("candidates", [])
+    else:
+        # 演示候选（无真实输入时）
+        candidates = []
+        for i in range(args.candidates):
+            content = f"这是第{i+1}个候选正文..."
+            if i == 1:
+                content += "不禁感到..."  # 黑名单词
+            candidates.append({
+                "id": f"C{i+1}",
+                "content": content,
+            })
     
-    result = selector.select_prose_candidate(candidates)
+    prev_content = ""
+    if args.prev and Path(args.prev).exists():
+        prev_content = Path(args.prev).read_text(encoding="utf-8")
     
-    print("\n=== 正文选优结果 ===\n")
+    result = selector.select_prose_candidate(candidates, prev_content)
+    
+    print("\n=== 正文候选判定 ===\n")
     
     if result.get("rejected"):
         print("【被淘汰候选】")
@@ -339,8 +355,15 @@ def cmd_prose(args):
         print()
     
     if result.get("selected"):
-        print(f"✅ 选中: {result['selected']['candidate_id']}")
+        print(f"✅ 入选: {result['selected']['candidate_id']}")
         print(f"   方法: {result['method']}")
+    elif result.get("method") == "human_pick":
+        print("⚖️  多候选通过硬闸，交人工挑选（指标如下）：")
+        for s in result.get("all_scores", []):
+            m = s["metrics"]
+            print(f"   {s['candidate_id']}: 长度={m['length']} 段落方差={m['para_variance']}"
+                  f" 对话比={m['dialogue_ratio']} 情绪词比={m['emotion_ratio']}")
+        print(f"   ※ {result.get('message', '')}")
     
     print(f"\n【通过硬闸】: {len(result.get('passed', []))}个")
 
@@ -357,8 +380,10 @@ if __name__ == "__main__":
     
     # prose命令
     p_prose = subparsers.add_parser("prose", help="正文选优")
-    p_prose.add_argument("--candidates", "-c", type=int, default=3, help="候选数")
-    p_prose.add_argument("--hard-gate", action="store_true", help="启用硬闸淘汰")
+    p_prose.add_argument("--candidates", "-c", type=int, default=3, help="候选数（演示模式）")
+    p_prose.add_argument("--hard-gate", action="store_true", help="启用硬闸淘汰（默认启用）")
+    p_prose.add_argument("--candidates-json", help="真实候选 JSON 文件（[{'id','content'}]），替代演示模式")
+    p_prose.add_argument("--prev", help="上一章正文文件（接缝重复检查用）")
     
     args = parser.parse_args()
     
