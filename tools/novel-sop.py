@@ -146,16 +146,36 @@ def run_gate_check(chapter_file: str) -> dict:
 
 
 def cmd_init(args):
-    """初始化项目流程状态目录"""
+    """初始化项目流程状态目录 + project-config.json
+
+    project-config.json 此前只有读取点（cmd_init 的警告分支、world-sync.py），
+    全仓无任何写入点，导致 init 永远走到"未找到"警告却仍返回成功（静默降级）。
+    现由本命令在缺失时按参数创建骨架；已存在则不动，避免覆盖用户填写的内容。
+    """
     proj_dir = PROJECTS_DIR / args.project
     state_dir = proj_dir / FLOW_STATE_DIR
     state_dir.mkdir(parents=True, exist_ok=True)
     cfg = proj_dir / "project-config.json"
     if cfg.exists():
         print(f"✅ 项目 '{args.project}' 流程状态目录已就绪: {state_dir}")
+        print(f"   项目配置已存在（不覆盖）: {cfg}")
     else:
-        print(f"⚠️  项目 '{args.project}' 未找到 project-config.json，请先初始化项目")
+        config = {
+            "project_id": args.project,
+            "title": args.title or "待填写",
+            "genre": args.genre or "待填写",
+            "platform": args.platform or "待填写",
+            "target_word_count": args.word_count,
+            "world": args.world or "",
+            "characters": [],
+            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        with open(cfg, "w", encoding="utf-8") as f:
+            json.dump(config, f, indent=2, ensure_ascii=False)
+        print(f"✅ 项目 '{args.project}' 已初始化: {cfg}")
+        print(f"   状态目录: {state_dir}")
     print(f"   使用 'novel-sop.py outline --project {args.project}' 开始大纲确认阶段")
+    return True
 
 
 def cmd_outline(args):
@@ -596,8 +616,14 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
 
     # init
-    p = sub.add_parser("init", help="初始化项目流程状态")
+    p = sub.add_parser("init", help="初始化项目流程状态 + project-config.json")
     p.add_argument("--project", required=True)
+    p.add_argument("--title", help="书名（缺省占位'待填写'）")
+    p.add_argument("--genre", help="题材（如 都市异能）")
+    p.add_argument("--platform", help="目标平台（如 起点）")
+    p.add_argument("--word-count", type=int, default=200000, dest="word_count",
+                   help="目标总字数（默认 200000）")
+    p.add_argument("--world", help="世界名（用于 world-sync 选世界包版本）")
 
     # outline
     p = sub.add_parser("outline", help="阶段一：大纲确认")

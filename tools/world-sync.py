@@ -243,6 +243,11 @@ def _detect_world_version(novel_id: str) -> Optional[str]:
         pass
     try:
         cfg = resolve(novel_id).root_dir / "project-config.json"
+        # 路径分歧修复：novel-sop init 把 project-config.json 写到项目根
+        # （projects/<id>/），而本函数原先只读代际目录（projects/<id>/current/），
+        # 两处不一致导致配置永远读不到。现优先代际内，回退项目根。
+        if not cfg.exists():
+            cfg = cfg.parent.parent / "project-config.json"
         if cfg.exists():
             world = str(json.loads(cfg.read_text(encoding="utf-8")).get("world", ""))
             if "苍玄界" in world:

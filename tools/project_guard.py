@@ -320,10 +320,20 @@ def cmd_new(project_id: str, reason: str = "") -> bool:
     """创建新的 current 代际（gen-00N+1）。
     
     步骤：
+    0. 项目不存在（首次创建）→ 惰性初始化出 gen-001 作 current，不归档不递增。
+       否则 _load_manifest 会先造出 gen-001，再被本函数当成"旧代际"归档，
+       导致首建即 gen-002（实测复现）。
     1. 如果旧 current 存在，归档它（current/ → gen-00N/）
     2. 创建新 current 目录（gen-00N+1）
     3. 更新 manifest
     """
+    # 步骤 0: 首次创建项目（manifest 不存在）→ 惰性初始化即完成
+    if not _manifest_path(project_id).exists():
+        manifest = _load_manifest(project_id)
+        print(f"✅ Created project {project_id} (first generation gen-{manifest['current']:03d})")
+        print(f"   Manifest: {_manifest_path(project_id)}")
+        return True
+
     manifest = _load_manifest(project_id)
     old_current_id = manifest["current"]
     new_id = old_current_id + 1
