@@ -28,7 +28,7 @@
 
 ```json
 {
-  "book": "赊神",
+  "book": "（书名）",
   "system_prompt": "（替换 chapter-prompt.yaml 的 system 段，定义全书声线）",
   "tone": "",
   "pace": "",

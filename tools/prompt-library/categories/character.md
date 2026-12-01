@@ -55,13 +55,13 @@
 
 ```json
 {
-  "name": "谢无渡",
-  "realm": "炼气期杂役",
-  "role_in_chapter": "本章在柴房整理债务记忆，发现利息异常",
-  "motivation": "还清命债保住妹妹",
-  "boundaries": ["不主动暴露金手指", "不伤害无辜者"],
-  "knowledge": ["知道自己的欠条条款", "不知道债主真实身份"],
-  "speech": "短句，少感叹号，用词朴素"
+  "name": "（角色名）",
+  "realm": "（力量体系位置）",
+  "role_in_chapter": "（本章行为与动机）",
+  "motivation": "（核心动机）",
+  "boundaries": ["（P0 行为边界）"],
+  "knowledge": ["（知情边界）"],
+  "speech": "（语言习惯）"
 }
 ```
 
