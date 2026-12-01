@@ -10,3 +10,5 @@ ledger/
 projects/*/ledger/
 projects/*/current
 projects/helper-creator/manifest.json
+projects/*/manifest.json
+reports/optimization-test-*.json
