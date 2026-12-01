@@ -4,11 +4,12 @@ __pycache__/
 .DS_Store
 .novel/
 
-# 运行态 / 账本 / 项目指针——不入库（防 git add -A 把真实小说数据/缓存带进版本库）
+# 运行态 / 账本 / 项目数据——不入库（防 git add -A 把真实小说数据/缓存带进版本库）
+# 整目录排除：project_guard archive 会把 current/ 改名为 gen-00N/，逐条匹配会漏。
+# 原先的 projects/*/current 只在未归档时生效——归档后 gen-00N/chapters/ 的正文
+# 和 ledger 会跟着走（实测 git check-ignore 确认泄漏）。
+# projects/ 下无已跟踪文件，整目录排除不影响任何版本控制内容。
 .events/
 ledger/
-projects/*/ledger/
-projects/*/current
-projects/helper-creator/manifest.json
-projects/*/manifest.json
+projects/
 reports/optimization-test-*.json
