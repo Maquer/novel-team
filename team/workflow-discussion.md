@@ -39,7 +39,7 @@
 
 **当前流程**：
 ```
-主笔作者 → llm-integrator → chat → plot-analyzer
+主笔作者 → multi-model/run_models.sh（chat）→ plot-analyzer
 ```
 
 **发现问题**：
@@ -108,7 +108,7 @@
 
 **当前流程**：
 ```
-去AI味师 → novel-humanizer → check → fusion-engine → fuse
+去AI味师 → novel-humanizer → check（指纹蒸馏 fusion-engine 已移除）
 ```
 
 **发现问题**：
