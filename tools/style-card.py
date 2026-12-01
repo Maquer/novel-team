@@ -8,7 +8,7 @@ style-card.py — 每本书一张风格卡（审计#1 机制层）
   2. 无卡：回退 yaml 通用默认，不报错（机制不强制填卡，但提示词可复现）。
 
 定位：风格卡是「人写的风格锚点」（system_prompt/声线备忘/禁用表达），
-与 style-distiller.py 的「统计指纹」（10 维量化）分工，互不替代。
+与 humanizer-9d.py 的「统计指纹」（10 维量化，含 narrative_structure）分工，互不替代。
 
 用法：
   python3 tools/style-card.py --project she-shen --chapter 3 --prev-file ch002.md
