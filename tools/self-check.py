@@ -123,7 +123,9 @@ def check_character_depth(project_id):
         })
     return results
 
-def main():
+def main(project_id: str):
+    # 2026-12-01 审计#1 修复：project_id 原是未定义名（main() 里裸用），运行即 NameError。
+    # 改为函数参数，由 __main__ 的 argparse --project 传入。
     print("=" * 60)
     # 版本号与 TEAM.md 保持同步；变更脚本时必同步此处
     print("📚 小说团队自检报告 — v0.60")
@@ -231,4 +233,9 @@ def main():
     print("=" * 60)
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    _p = argparse.ArgumentParser(description="小说团队自检报告")
+    _p.add_argument("--project", "-p", default="my-novel",
+                    help="项目 ID（默认 my-novel，供数据完整性/角色深度检查用）")
+    _a = _p.parse_args()
+    main(_a.project)

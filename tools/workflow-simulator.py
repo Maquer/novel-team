@@ -140,14 +140,16 @@ class WorkflowSimulator:
             total_duration += actual_duration
             
             # 检测瓶颈（超过平均时间50%的）
-            expected_duration = next((s["duration"] for s in flow if s["step"] == step_def["step"]), step.duration_seconds)
+            # 2026-12-01 审计#3 修复：flow 是 main() 局部名（应为参数 flow_definition）；
+            # WorkflowStep 无 definition 属性（原始时长在 step_def dict 里）。
+            expected_duration = next((s["duration"] for s in flow_definition if s["step"] == step_def["step"]), step_def["duration"])
             if actual_duration > expected_duration * 1.5:
                 bottlenecks.append({
                     "step": step.name,
                     "actor": step.actor,
-                    "expected": step.definition["duration"],
+                    "expected": step_def["duration"],
                     "actual": actual_duration,
-                    "delay_percent": (actual_duration - step.definition["duration"]) / step.definition["duration"] * 100,
+                    "delay_percent": (actual_duration - step_def["duration"]) / step_def["duration"] * 100,
                 })
             
             # 检测问题

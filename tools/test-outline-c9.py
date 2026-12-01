@@ -11,6 +11,9 @@
 退出：全过 exit 0；任一失败 exit 1
 """
 import json, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+from project_guard import resolve
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 BUILDER = os.path.join(TOOLS, "outline-builder.py")
@@ -89,14 +92,18 @@ def main():
 
         # ---- 真实数据回归 ----
         section("4. 真实项目数据不崩（C9d 清账后）")
-        real = os.path.abspath(resolve("helper-creator").root_dir if "resolve" in dir() else Path(TOOLS).parent / "projects" / "helper-creator" / "current")
+        # 2026-12-01 审计#5 修复：原 `Path`/`resolve` 未 import，"resolve" in dir()
+        # 恒为假走 Path(...) 支 NameError——第 4 组从未跑通。现在直接 resolve（同源约定）。
+        real = str(resolve("helper-creator").root_dir)
         if os.path.isdir(real):
             r = subprocess.run([sys.executable, BUILDER, "--project", real, "tree"],
                                capture_output=True, text=True)
             assert r.returncode == 0, f"真实项目 tree 崩溃: {r.stderr}"
             real_tree = json.loads(r.stdout)
-            assert len(real_tree) >= 1, "真实项目 tree 为空"
-            ok(f"真实项目 tree 渲染 {len(real_tree)} 个作品")
+            # 本组测的是"真实数据不崩"，不是"必须有数据"——C9d 清账后空项目是预期态，
+            # 原 len>=1 断言与清账现实矛盾（2026-12-01 审计#5 第 4 组修正）。
+            assert isinstance(real_tree, (list, dict)), f"tree 输出非结构化: {type(real_tree)}"
+            ok(f"真实项目 tree 渲染 {len(real_tree)} 个作品（空=清账后预期）")
         else:
             print(f"  ⏭️ 跳过（无 {real}）")
 

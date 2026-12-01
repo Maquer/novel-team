@@ -50,17 +50,53 @@ jobs:
       run: |
         # 2026-12-01 新增：脚本级裸占位符（如 case 里的 ...）此前无人拦
         # start.sh 曾因 case 里裸 "..." 导致整脚本无法被 bash 解析，所有子命令失效
-        fail=0
-        for sh in $(find . -name '*.sh' ! -path './.git/*' ! -path '*/__pycache__/*'); do
-          if ! bash -n "$sh"; then
-            echo "❌ Shell 语法错误: $sh"
-            fail=1
-          fi
-        done
-        [ "$fail" -eq 0 ] && echo "✅ Shell 语法检查通过"
-        exit $fail
+        # 用 find -print0 | xargs -0：文件名含空格也不拆（原 $(find) 会拆），且 POSIX 稳
+        if find . -name '*.sh' ! -path './.git/*' ! -path '*/__pycache__/*' -print0 \
+             | xargs -0 -n1 bash -n; then
+          echo "✅ Shell 语法检查通过"
+        else
+          echo "❌ Shell 语法错误"
+          exit 1
+        fi
+
+    - name: 未定义名称检查（pyflakes，专拦 NameError）
+      run: |
+        # 2026-12-01 新增：纯语法扫描拦不住 NameError（self-check/character-depth/
+        # workflow-simulator/world-logic-builder/test-outline-c9/test-optimizations
+        # 六个运行即崩的未定义名全部漏过）。pyflakes 专抓 undefined name。
+        # 只拦 undefined name：存量 unused import / f-string 是无害风格问题
+        # （全量约 300 条），全拦会让 CI 永远红，不阻塞本条主目标。
+        pip install pyflakes
+        UNDEF=$(pyflakes tools novelkit scripts 2>&1 | grep 'undefined name' || true)
+        if [ -n "$UNDEF" ]; then
+          echo "❌ 未定义名称（运行即崩）："
+          echo "$UNDEF"
+          exit 1
+        fi
+        echo "✅ 无未定义名称"
 
     - name: JSON 格式检查
       run: |
-        find . -name "*.json" ! -path "*/.git/*" ! -path "*/__pycache__/*" -exec python3 -m json.tool {} \; > /dev/null 2>&1 || (echo "❌ JSON 格式错误" && find . -name "*.json" ! -path "*/.git/*" ! -path "*/__pycache__/*" -exec python3 -m json.tool {} \; && exit 1)
-        echo "✅ JSON 格式正确"
+        # 2026-12-01 修复：原 -exec 形式 find 退出码不反映 json.tool 失败，
+        # 坏 JSON 也会 ✅（实测复现）。改为 find -print0 | xargs -0 + python 循环，
+        # 任何坏 JSON 显式列出并 exit 1。
+        python3 - <<'PY'
+        import json, subprocess, sys
+        from pathlib import Path
+        bad = []
+        for p in Path('.').rglob('*.json'):
+            if any(s in p.parts for s in ('.git', '__pycache__', '.events')):
+                continue
+            if 'ledger' in p.parts or 'cache' in p.parts:
+                continue  # 运行态数据，非配置
+            try:
+                json.loads(p.read_text(encoding='utf-8'))
+            except Exception as e:
+                bad.append(f"{p}: {e}")
+        if bad:
+            print('❌ JSON 格式错误：')
+            for b in bad:
+                print(f'  {b}')
+            sys.exit(1)
+        print('✅ JSON 格式正确')
+        PY

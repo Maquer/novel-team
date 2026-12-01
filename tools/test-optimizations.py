@@ -18,7 +18,9 @@ from datetime import datetime
 
 class OptimizationTester:
     def __init__(self):
-        self.project_dir = Path("/var/minis/shared/novel-team")
+        # 2026-12-01 审计#6 修复：路径不再写死，读 NOVEL_TEAM_ROOT（与 project_guard 同源约定）
+        import os
+        self.project_dir = Path(os.environ.get("NOVEL_TEAM_ROOT", "/var/minis/shared/novel-team"))
         self.results = {
             "test_time": datetime.now().isoformat(),
             "tests": [],
@@ -120,6 +122,14 @@ class OptimizationTester:
         }
         
         # 刚性门禁判定
+        # 2026-12-01 审计#6 修复：GATE_CONFIG 原未定义（NameError）。
+        # critical 名单与 novelkit/pipeline 的 _BLOCK_GATES（事实/AI味/协议）对齐。
+        GATE_CONFIG = {
+            "fact_consistency": {"critical": True},
+            "ai_tone": {"critical": True},
+            "protocol": {"critical": True},
+            "word_count": {"critical": False},
+        }
         critical_failed = any(
             check["status"] == "fail" and GATE_CONFIG.get(check_name, {}).get("critical", False)
             for check_name, check in gate_results.items()

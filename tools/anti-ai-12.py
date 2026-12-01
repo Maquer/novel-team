@@ -21,7 +21,6 @@ from typing import Dict, List, Tuple
 
 # 配置
 import json
-from pathlib import Path
 
 # 自定义禁词存储路径
 CUSTOM_BLACKLIST_PATH = Path("/var/minis/shared/novel-team/.blacklist.json")

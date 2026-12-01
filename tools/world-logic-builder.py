@@ -377,7 +377,7 @@ def cmd_build(args):
     print("=" * 60)
     print()
     print("下一步：")
-    print(f"  1. 审阅 {logic_path} 和 {laws_path}")
+    print(f"  1. 审阅 {world_dir / 'core-logic.md'} 和 {world_dir / 'iron-laws.md'}")
     print(f"  2. 基于新逻辑重写第一卷细纲")
     print(f"     python3 tools/chapter-brief-generator.py --project {args.project} --volume 1 --batch")
     print()

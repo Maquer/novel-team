@@ -51,8 +51,9 @@ EVOLUTION_NODES = [0.25, 0.50, 0.75, 1.0]
 
 
 def characters_file(novel_id: str) -> Path:
-    p = CHARACTERS_DIR / f"{novel_id}.json"
-    return p if p.parent == CHARACTERS_DIR else CHARACTERS_DIR / f"{novel_id}.json"
+    # 2026-12-01 审计#2 修复：原用 CHARACTERS_DIR（常量 10-04 已删，NameError）。
+    # 原三元两分支恒等，直接改为动态解析目录（与 characters_dir 同源）。
+    return characters_dir(novel_id) / f"{novel_id}.json"
 
 
 def load_characters(novel_id: str) -> dict:
