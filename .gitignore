@@ -9,3 +9,4 @@ __pycache__/
 ledger/
 projects/*/ledger/
 projects/*/current
+projects/helper-creator/manifest.json
