@@ -46,6 +46,20 @@ jobs:
             print(f'✅ 语法检查通过（扫描了 {len(list(Path(\".\").rglob(\"*.py\")))} 个文件）')
         "
 
+    - name: Shell 语法检查（bash -n）
+      run: |
+        # 2026-12-01 新增：脚本级裸占位符（如 case 里的 ...）此前无人拦
+        # start.sh 曾因 case 里裸 "..." 导致整脚本无法被 bash 解析，所有子命令失效
+        fail=0
+        for sh in $(find . -name '*.sh' ! -path './.git/*' ! -path '*/__pycache__/*'); do
+          if ! bash -n "$sh"; then
+            echo "❌ Shell 语法错误: $sh"
+            fail=1
+          fi
+        done
+        [ "$fail" -eq 0 ] && echo "✅ Shell 语法检查通过"
+        exit $fail
+
     - name: JSON 格式检查
       run: |
         find . -name "*.json" ! -path "*/.git/*" ! -path "*/__pycache__/*" -exec python3 -m json.tool {} \; > /dev/null 2>&1 || (echo "❌ JSON 格式错误" && find . -name "*.json" ! -path "*/.git/*" ! -path "*/__pycache__/*" -exec python3 -m json.tool {} \; && exit 1)

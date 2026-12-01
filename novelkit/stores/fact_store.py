@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from novelkit.core.config import novel_team_root
+from novelkit.core import log
 
 
 class FactStore:
@@ -41,9 +42,17 @@ class FactStore:
     # --- IO ---
 
     def _load_json(self, path: Path) -> Dict:
-        if path.exists():
+        if not path.exists():
+            return {}
+        try:
             return json.loads(path.read_text(encoding="utf-8"))
-        return {}
+        except (json.JSONDecodeError, OSError) as e:
+            # 2026-12-01 审计#5：损坏账本此前在构造期直接抛异常，门禁没开始查就崩。
+            # 现可见告警 + 回退空账本（门禁继续跑，但账本检查会报"无事实"，不会假通过）。
+            log.warn(
+                f"账本 {path.name} 损坏或不可读（{type(e).__name__}: {e}），"
+                f"回退空账本——事实一致性检查将因缺数据而标记，需人工修复该文件")
+            return {}
 
     def _save_json(self, path: Path, data: Dict):
         tmp = path.with_suffix(".tmp")

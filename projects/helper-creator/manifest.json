@@ -1,0 +1,12 @@
+{
+  "id": "helper-creator",
+  "current": 1,
+  "generations": [
+    {
+      "id": 1,
+      "state": "active",
+      "reason": "initial",
+      "timestamp": "2026-12-01T09:31:24.532439"
+    }
+  ]
+}

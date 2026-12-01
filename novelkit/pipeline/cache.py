@@ -35,8 +35,12 @@ class CheckCache:
         self.dir = Path(project_dir) / ".novel" / "cache"
 
     def key(self, chapter_raw: str, novel_id: str, mode: str,
-            flexible: bool, config_dict: Dict[str, Any]) -> str:
+            flexible: bool, config_dict: Dict[str, Any],
+            chapter_id: str = "") -> str:
+        # 2026-12-01 审计#3：加入 chapter_id（章节路径/编号）进键，杜绝不同章节
+        # 因正文相同（模板骨架未填/复制章）而互相命中旧结果。
         h = hashlib.sha256()
+        h.update(chapter_id.encode("utf-8"))
         h.update(chapter_raw.encode("utf-8"))
         h.update(novel_id.encode("utf-8"))
         h.update(mode.encode("utf-8"))

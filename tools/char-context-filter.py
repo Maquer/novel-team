@@ -10,6 +10,7 @@
   python char-context-filter.py build --novel-id my-novel --chapter 3 --full
 """
 
+import argparse
 import json
 import re
 import sys
@@ -152,6 +153,6 @@ def main():
 
 
 if __name__ == "__main__":
-    import argparse
-    argparse.ArgumentParser().add_argument("--novel-id", required=True).parse_args()
+    # main() 内部自建 argparse 并解析全部参数（--novel-id/--chapter/--full）；
+    # 原此处另起一个空 parser 是残留（会因缺 required 参数直接 SystemExit）——已删。
     main()

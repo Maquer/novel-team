@@ -76,7 +76,10 @@ class TeamManager:
         self.config = self._load_config()
         self.members: Dict[str, TeamMember] = {}
         self.tasks: Dict[str, Task] = {}
-        self.project_dir = resolve(args.project).root_dir
+        # 2026-12-01 审计#4：原此处 resolve(args.project) 引用了本方法不存在的
+        # args（构造签名只有 config_path）→ 任何子命令一构造就 NameError。
+        # project_dir 从未被任何方法使用（死字段），删除。需要项目路径时应按
+        # project 惰性 resolve（见 init_team(project_name)）。
         self._load_state()
     
     def _load_config(self) -> Dict:

@@ -11,6 +11,7 @@
 """
 
 import json
+import math
 import re
 import sys
 from collections import Counter
@@ -150,7 +151,7 @@ def search(project_id: str, query: str, top_k: int = 4) -> List[Dict]:
         if overlap > 0:
             # 简单TF-IDF权重
             tf = overlap / max(len(chapter_tokens), 1)
-            idf = 1 + log(1 + len(index["chapters"]) / max(1, sum(1 for c in index["chapters"].values() if query_tokens[0] in c.get("tokens", []))))
+            idf = 1 + math.log(1 + len(index["chapters"]) / max(1, sum(1 for c in index["chapters"].values() if query_tokens[0] in c.get("tokens", []))))
             scores[chapter_no] = tf * idf
         
         # 实体匹配加成

@@ -149,9 +149,23 @@ run_gate() {
 }
 
 case "${1:-}" in
-    ...
+    world)
+        run_world "$PROJECT_ID"
+        ;;
+    outline)
+        run_outline "$PROJECT_ID"
+        ;;
+    full)
+        run_full "$PROJECT_ID"
+        ;;
     gate)
         run_gate "$PROJECT_ID"
         ;;
-    ...
+    "")
+        usage
+        ;;
+    *)
+        echo "❌ 未知子命令: ${1:-}"
+        usage
+        ;;
 esac

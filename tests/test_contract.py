@@ -99,6 +99,44 @@ except Exception:
 check("wordcount-check --json 的 stdout 为纯 JSON", pure, p.stdout[:120])
 check("退出码语义（1194字<1500 → fail → 1）", p.returncode == 1, str(p.returncode))
 
+# 6. 阻断回归（2026-12-01 审计#2）：低于硬下限的字数必须阻断
+# 锁死：word_count 检查器对 <hard_min 标 fail+BLOCK，编排器阻断层必须据此 will_block。
+# 修前 word_count 被静态表判成 P1，永不阻断（一边报 P0 一边判通过）。
+from novelkit.pipeline.orchestrator import Orchestrator
+_orch = Orchestrator(novel_id="__contract__", no_cache=True)
+
+# 模拟 checks dict：word_count 失败（字数 400 < 1500），检查器已标 BLOCK
+_checks = {
+    "word_count": {"status": "fail", "severity": Severity.BLOCK,
+                   "details": ["字数严重不足：400 < 硬底线 1500（必须重写）"]},
+    "ai_tone": {"status": "pass", "severity": None, "details": []},
+}
+_blocked = not _orch._evaluate_results(_checks, flexible=False)
+check("低于硬下限(400<1500) 必须阻断", _blocked, "word_count fail+BLOCK 应触发 will_block")
+check("will_block 与 p0_failures 一致",
+      _orch.last_evaluation.get("will_block") is True
+      and len(_orch.last_evaluation.get("p0_failures", [])) >= 1,
+      str(_orch.last_evaluation.get("will_block")))
+
+# 对照：字数达标（P2 提示）不得阻断
+_checks_ok = {
+    "word_count": {"status": "warning", "severity": Severity.WARN,
+                   "details": ["字数偏少：1800 < 软下限 2000"]},
+}
+_not_blocked = _orch._evaluate_results(_checks_ok, flexible=False)
+check("仅软下限/提示级不阻断", _not_blocked is True,
+      f"warning 级不应 will_block（got {_orch.last_evaluation.get('will_block')}）")
+
+# 7. 缓存不碰撞（2026-12-01 审计#3）：不同章节绝不互相命中
+from novelkit.pipeline.cache import CheckCache
+_cc = CheckCache(Path("/tmp/contract-cache-test"))
+_same = "同一段正文"
+_ck1 = _cc.key(_same, "n", "write", False, {}, chapter_id="ch001.md")
+_ck2 = _cc.key(_same, "n", "write", False, {}, chapter_id="ch007.md")
+_ck1b = _cc.key(_same, "n", "write", False, {}, chapter_id="ch001.md")
+check("不同章节(相同正文)缓存键不同", _ck1 != _ck2, "ch001 与 ch007 不应碰撞")
+check("同章节缓存键稳定", _ck1 == _ck1b, "复算应一致")
+
 print()
 if failures:
     print("FAILURES:", failures)

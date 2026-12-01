@@ -47,8 +47,10 @@ python3 tools/outline-drift.py --novel-id my-novel --dir chapters/ --outline out
 
 ## 阈值
 
-- 字数：目标 2500 / 下限 1500 / 上限警告 5500
-- AI 味：阻断线 15（tier_1a），警告线 13
+> 单一事实源是 `config/novelkit.json`（契约测试锁定的值），此处仅作概览，勿在此改数。
+
+- 字数：目标 2500 / 软下限 2000 / 硬下限 1500 / 超长警告 3500
+- AI 味：警告线 15（threshold），阻断线 16（block_at）
 
 ## 开发
 

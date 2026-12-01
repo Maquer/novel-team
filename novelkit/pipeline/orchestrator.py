@@ -117,14 +117,16 @@ class Orchestrator:
         if not self.no_cache:
             cache_key = self.cache.key(
                 chapter.raw, self.novel_id, self.mode, self.flexible,
-                self.config.to_dict())
+                self.config.to_dict(), chapter_id=str(chapter.path))
             hit = self.cache.get(cache_key)
             if hit is not None:
                 log.info(f"缓存命中，跳过检查: {chapter_file}")
                 return hit
 
         for name in CHECK_ORDER:
-            results["checks"][name] = self._run_check(name, ctx).raw
+            _r = self._run_check(name, ctx)
+            results["checks"][name] = _r.raw
+            results["checks"][name]["severity"] = _r.severity  # 检查器运行时严重度（可能≠静态分类）
 
         self._finalize(results)
         self._save_result(results)
@@ -151,7 +153,7 @@ class Orchestrator:
         if not self.no_cache:
             cache_key = self.cache.key(
                 chapter.raw, self.novel_id, self.mode, self.flexible,
-                self.config.to_dict())
+                self.config.to_dict(), chapter_id=str(chapter.path))
             hit = self.cache.get(cache_key)
             if hit is not None:
                 log.info(f"缓存命中，跳过检查: {chapter_file}")
@@ -159,7 +161,9 @@ class Orchestrator:
 
         # 必须执行的检查项
         for gate in MODIFY_REQUIRED_GATES:
-            results["checks"][gate] = self._run_check(gate, ctx).raw
+            _r = self._run_check(gate, ctx)
+            results["checks"][gate] = _r.raw
+            results["checks"][gate]["severity"] = _r.severity
 
         # 其他检查项标记为跳过
         for gate in MODIFY_SKIP_GATES:
@@ -275,13 +279,17 @@ class Orchestrator:
         p1_warnings = []
         p2_suggestions = []
 
-        # BUG 1 修复：修前 data_integrity_error 全文只有 3 处引用且全是读取、从未赋值，
-        # 导致阻断层 0% 生效——20/20 章无条件 passed=True，哪怕有 gate 判 fail。
-        block_gates = _BLOCK_GATES
+        # BUG 1 修复（2026-12-01 审计#2 统一阻断源）：
+        # 单一阻断规则 = 任一检查 status=fail 且其（运行时）severity==BLOCK 即阻断。
+        # 修前：阻断只扫硬编码 _BLOCK_GATES（3 gate），word_count 低于硬下限 fail 时
+        # 检查器已标 BLOCK，却被静态表判成 P1 → 一边报 P0 一边判通过。
+        # 现改为尊重检查器运行时 severity，_BLOCK_GATES 不再作为阻断的唯一依据。
         data_integrity_error = None
-        for gname in block_gates:
-            g = checks.get(gname)
-            if isinstance(g, dict) and g.get("status") == "fail":
+        for gname, g in checks.items():
+            if not isinstance(g, dict) or g.get("status") != "fail":
+                continue
+            sev = g.get("severity") or self._classify_gate(gname)
+            if sev == "P0":  # BLOCK
                 data_integrity_error = (
                     f"{gname}: " + "；".join(str(d) for d in g.get("details", [])[:3]))
                 break
@@ -290,7 +298,10 @@ class Orchestrator:
             if check_result.get("status") == "skipped":
                 continue  # 跳过项不参与判定
 
-            level = self._classify_gate(check_name)
+            # 2026-12-01 审计#2：尊重检查器运行时给出的 severity（如 word_count
+            # 低于硬下限 fail→BLOCK），静态 _classify_gate 表仅作兜底。
+            # 修复前：word_count 失败被静态表判成 P1，永不阻断，与检查器的 BLOCK 冲突。
+            level = check_result.get("severity") or self._classify_gate(check_name)
 
             if check_result["status"] == "fail":
                 if level == "P0":
