@@ -37,6 +37,7 @@ class OutlineNode:
     parent_id: Optional[str]
     summary: str = ""
     key_points: List[str] = field(default_factory=list)
+    characters: List[str] = field(default_factory=list)  # 出场角色名列表（章节级，brief-generator 契约）
     foreshadowings: List[Dict] = field(default_factory=list)
     hooks: List[str] = field(default_factory=list)
     word_count_target: int = 0
@@ -169,6 +170,7 @@ class OutlineBuilder:
     
     def add_chapter(self, volume_id: str, chapter_num: int, title: str,
                    summary: str = "", key_points: Optional[List[str]] = None,
+                   characters: Optional[List[str]] = None,
                    word_count: int = 2000) -> str:
         """添加章节节点"""
         self._check_parent(volume_id, "卷")
@@ -181,6 +183,7 @@ class OutlineBuilder:
             parent_id=volume_id,
             summary=summary,
             key_points=key_points or [],
+            characters=characters or [],
             word_count_target=word_count,
         )
         self.nodes[node_id] = node

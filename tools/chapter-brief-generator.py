@@ -229,12 +229,13 @@ def node_to_chapter(node: Dict) -> Dict:
             thrill = f"L{m.group(1)}"
             break
     hooks = [kp for kp in kps if "钩" in kp]
-    reveals = [kp for kp in kps if "钩" not in kp]
+    # thrill 行（"爽点级 L2"）只供爽点层级提取，不进信息揭示（映射会把它误塞进"读者知道"栏）
+    reveals = [kp for kp in kps if "钩" not in kp and not re.search(r"L\d", kp)]
     return {
         "chapter": int(node["node_id"].split("-")[1]),
         "title": node.get("title", "待定"),
         "scene": "待定",
-        "characters": [],
+        "characters": node.get("characters") or [],
         "conflict": node.get("summary", "待定"),
         "thrill_level": thrill,
         "info_reveal": "\n".join(reveals) if reveals else node.get("summary", "待定"),
