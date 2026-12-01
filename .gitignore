@@ -3,3 +3,9 @@ __pycache__/
 *.pyo
 .DS_Store
 .novel/
+
+# 运行态 / 账本 / 项目指针——不入库（防 git add -A 把真实小说数据/缓存带进版本库）
+.events/
+ledger/
+projects/*/ledger/
+projects/*/current
