@@ -9,7 +9,7 @@ team-manager.py — 团队管理器
   4. 质量门禁执行
 
 使用：
-  python team-manager.py init --project "天命"
+  python team-manager.py init --project "示例作品"
   python team-manager.py assign --role lead_writer --task "创作第1章"
   python team-manager.py status
   python team-manager.py report

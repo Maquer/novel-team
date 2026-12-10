@@ -9,7 +9,7 @@ outline-builder.py — 大纲构建器
   4. 检查大纲一致性
 
 使用：
-  python outline-builder.py init --project "天命"
+  python outline-builder.py init --project "示例作品"
   python outline-builder.py add-volume --volume 1 --title "少年出茅庐"
   python outline-builder.py add-chapter --volume 1 --chapter 1 --title "开篇"
   python outline-builder.py add-foreshadow --chapter 1 --content "天命剑来历" --tier 1

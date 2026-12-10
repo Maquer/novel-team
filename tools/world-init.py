@@ -8,7 +8,7 @@ world-init.py — 世界包初始化器
   3. 建立一致性检查基准
 
 使用：
-  python world-init.py init --project "天命"
+  python world-init.py init --project "示例作品"
   python world-init.py add-world --name "玄天大陆" --type continent
   python world-init.py add-power-system --name "修炼体系" --realms "淬体,筑基,金丹,元婴,化神"
 """
