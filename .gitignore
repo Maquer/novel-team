@@ -13,3 +13,9 @@ __pycache__/
 ledger/
 projects/
 reports/optimization-test-*.json
+
+# multi-model 运行产物——不入库
+multi-model/draft_run.log
+multi-model/input.json
+multi-model/log_draft_*.txt
+multi-model/output_draft_*.txt
