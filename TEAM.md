@@ -411,12 +411,10 @@ python {script}.py --action {action} --param {value}
 - 第3章：初稿（2460字）❌ **AI味严重超标（tier_1a=32）**，需重写或深度优化
 
 **待用户确认**：
-1. 是否继续创作第3章？
 #### 下一步行动
 1. 使用 `grill-me` 完成新项目追问（5个领域）
 2. 运行 `world-logic-builder.py grill --project <project-id>` 启动世界包构建
 3. 确认新项目的世界观和核心设定
-3. 是否需要进行跨章节一致性审查？
 
 ---
 

@@ -26,12 +26,15 @@ if [ "$ROLE" = "key" ]; then
   )
   TEMPERATURE="${TEMPERATURE:-0.8}"
 else
-  # 初稿组：4 路发散（原配置）
+  # 初稿组：4 路发散（2026-12-03 修：模型名对照 minis-model-use list 全量核实。
+  # 旧配置 "OpenRouter/z.ai: GLM 5.3 Flash" 与 "OpenRouter/Agnes 2.5 Flash" 均已不存在
+  # （Agnes 在 Agens_cn/OpenAI 5；GLM-5.3-Flash 在 Radeon Cloud）；
+  # "Radeon Cloud/Qwen3.8-27B" 在限流名单（请求超时），换 sensenova 换 provider 发散。
   MODELS=(
     "Radeon Cloud/DeepSeek-V4-Flash"
-    "OpenRouter/z.ai: GLM 5.3 Flash"
-    "Radeon Cloud/Qwen3.8-27B"
-    "OpenRouter/Agnes 2.5 Flash"
+    "Radeon Cloud/GLM-5.3-Flash"
+    "Agens_cn/agnes-2.5-flash"
+    "sensenova/sensenova-6.8-flash-lite"
   )
   TEMPERATURE="${TEMPERATURE:-0.95}"
 fi
