@@ -55,7 +55,7 @@ _NON_ENTITIES = {
     "外门", "内门", "开门", "敲门", "站在门", "门口", "打开门",
     "位于外门", "口打开门", "外传来敲门", "苏婉站在门",
     "挥剑", "握剑", "铁剑", "制式铁剑", "手腕上的剑",
-    "大长老", "他说天命剑",
+    "大长老", "他说古剑",
 }
 
 
@@ -74,7 +74,7 @@ def extract_entities(text: str, world_version: Optional[str] = None) -> List[Dic
     # 匹配时按项目世界版本过滤；这是部分修复——完整版需要版本感知的同步架构。
     KNOWN_ROOTS = {
         # 物品/功法
-        "天剑": ("thing", "v1"), "血煞": ("thing", "v1"), "天命": ("thing", "both"),
+        "天剑": ("thing", "v1"), "血煞": ("thing", "v1"), "古剑": ("thing", "both"),
         "寒铁": ("thing", "both"), "赤霄": ("thing", "both"),
         "天青符诀": ("thing", "v1"), "天剑诀": ("thing", "v1"),
         # 宗门/势力
@@ -118,7 +118,7 @@ def extract_entities(text: str, world_version: Optional[str] = None) -> List[Dic
                 break
             idx = pos + 1
 
-            # 检查左右上下文：防止把 "大天命剑碎片" 提取为 "天命"
+            # 检查左右上下文：防止把更长的实体名截断提取为短根词（如 "上古剑碎片" → "古剑"）
             left_ok = pos > 0 and not _is_prefix_continuation(text, pos - 1)
             right_ok = pos + len(root) >= len(text) or not _is_suffix_continuation(text, pos + len(root))
 
@@ -151,7 +151,7 @@ def extract_entities(text: str, world_version: Optional[str] = None) -> List[Dic
 def _is_prefix_continuation(text: str, pos: int) -> bool:
     """判断 pos 处的字符是否是前面的词的延续（即实体名前面不应该再连着这些字）"""
     # 前缀延续：如果前一个字是常见中文，可能提取了片段
-    # 例："大天命" → "天命"前的"大"说明提取的不够长
+    # 例："大古剑" → "古剑"前的"大"说明提取的不够长
     return '一' <= text[pos] <= '\u9fff' and pos > 0 and text[pos-1] not in '。，、；！？\'\'"" \n\t'
 
 

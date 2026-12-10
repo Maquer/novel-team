@@ -110,7 +110,7 @@ THING_TO_TARGET = {
 
 # secret/foreshadow → 关联实体（通过名称关键词）
 SECRET_KEYWORD_MAP = {
-    "天命剑秘辛": "item_天命剑_0001",
+    "古剑秘辛": "item_古剑_0001",
     "萧辰身世之谜": "char_萧辰_0001",
     "上古剑圣": "secret_天裂之劫_0001",  # 或 event
     "外神降临": "event_天裂之劫_0001",
@@ -118,7 +118,7 @@ SECRET_KEYWORD_MAP = {
 }
 
 FORESHADOW_KEYWORD_MAP = {
-    "天命剑来历": "item_天命剑_0001",
+    "古剑来历": "item_古剑_0001",
     "萧辰身世之谜": "char_萧辰_0001",
     "血煞门渗透计划": "org_血煞门_0001",
 }

@@ -12,7 +12,7 @@ outline.py — 三级大纲系统（借鉴 MaliangAINovalWriter）
   5. 大纲版本管理
 
 使用：
-  python outline.py init --project "天命测试"
+  python outline.py init --project "示例项目"
   python outline.py add --level work --title "第一卷：风云起"
   python outline.py add --level volume --parent "vol-001" --title "第一章：少年"
   python outline.py add --level chapter --parent "ch-001" --title "场景一：破晓"

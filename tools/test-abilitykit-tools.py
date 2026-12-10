@@ -86,8 +86,8 @@ def test_plot_trace():
     print("=" * 60)
     
     tests = [
-        ("add1", ["plot-trace.py", "-p", "test-trace-x", "add", "--chapter", "1", "--event", "天命剑现世", "--event-type", "world_event", "--tags", "天命剑,上古"]),
-        ("add2", ["plot-trace.py", "-p", "test-trace-x", "add", "--chapter", "5", "--event", "萧辰得剑", "--event-type", "foreshadow_recall", "--parents", "E0001", "--tags", "天命剑,觉醒"]),
+        ("add1", ["plot-trace.py", "-p", "test-trace-x", "add", "--chapter", "1", "--event", "古剑现世", "--event-type", "world_event", "--tags", "古剑,上古"]),
+        ("add2", ["plot-trace.py", "-p", "test-trace-x", "add", "--chapter", "5", "--event", "萧辰得剑", "--event-type", "foreshadow_recall", "--parents", "E0001", "--tags", "古剑,觉醒"]),
         ("back", ["plot-trace.py", "-p", "test-trace-x", "trace-back", "--node-id", "E0002", "--depth", "3"]),
         ("fwd", ["plot-trace.py", "-p", "test-trace-x", "trace-forward", "--node-id", "E0001", "--depth", "2"]),
         ("consist", ["plot-trace.py", "-p", "test-trace-x", "check-consistency"]),
@@ -161,7 +161,7 @@ def test_plot_tag():
     print("=" * 60)
     tests = [
         ("add", ["plot-tag.py", "-p", "test-pt-x", "add", "--name", "复仇线", "--desc", "萧辰复仇主线"]),
-        ("add_sub", ["plot-tag.py", "-p", "test-pt-x", "add", "--name", "天命剑", "--parent", "TG0001"]),
+        ("add_sub", ["plot-tag.py", "-p", "test-pt-x", "add", "--name", "古剑", "--parent", "TG0001"]),
         ("search", ["plot-tag.py", "-p", "test-pt-x", "search", "--keyword", "复仇"]),
         ("tree", ["plot-tag.py", "-p", "test-pt-x", "tree"]),
         ("summary", ["plot-tag.py", "-p", "test-pt-x", "summary"]),
@@ -219,7 +219,7 @@ def test_plot_explain():
     print("🔍 测试 PlotExplain（剧情解释器）")
     print("=" * 60)
     tests = [
-        ("add", ["plot-explain.py", "-p", "test-pe-x", "add", "--chapter", "5", "--event", "萧辰觉醒", "--explanation", "天命剑触发血祭", "--source", "trace"]),
+        ("add", ["plot-explain.py", "-p", "test-pe-x", "add", "--chapter", "5", "--event", "萧辰觉醒", "--explanation", "古剑触发血祭", "--source", "trace"]),
         ("explain", ["plot-explain.py", "-p", "test-pe-x", "explain", "--chapter", "5"]),
         ("chain", ["plot-explain.py", "-p", "test-pe-x", "chain", "--node-id", "EX0001", "--depth", "2"]),
         ("summary", ["plot-explain.py", "-p", "test-pe-x", "summary"]),

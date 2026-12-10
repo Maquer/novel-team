@@ -10,7 +10,7 @@ from collections import Counter
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = ROOT / "config" / "logic-rules.json"
-# FIX 2026-10-04：移除天命/my-novel 写死路径（会污染所有项目）。
+# FIX 2026-10-04：移除写死项目路径（会污染所有项目）。
 # 世界/角色数据由调用方按项目注入，路径改为可选参数，默认回退空结构。
 WORLD_PATH = None  # 由 --world-pack 参数或项目上下文动态指定
 CHARS_PATH = None  # 由 --chars 参数或项目上下文动态指定
@@ -93,7 +93,7 @@ def rule_realm_capability(text, cfg, chars, world):
 
 
 # FIX 2026-09-30：原实现中"看到/发现/感到/神色/脸色"等高频弱感知词与触发词同段即判 error，
-# 误报极高（如"赵无咎看到天命剑"这类正常叙述）。
+# 误报极高（如"赵无咎看到古剑"这类正常叙述）。
 # 设计决策：强感知词（感应/察觉/听见/听到/感受到/心里发毛）保持"同段"判定；
 # 弱感知词（看到/发现/感到/神色/脸色）收紧为"同句"判定——触发词、人物名、弱感知词须在同一句内。
 # 行为变化：弱感知词跨句同段不再报错（误报下降，漏报可能微升）；config 新增的未知感知词默认按强处理。
@@ -102,7 +102,7 @@ _WEAK_SENSE_WORDS = {"看到", "发现", "感到", "神色", "脸色"}
 
 
 def rule_divine_sense(text, cfg, chars):
-    """检测：非主角人物感应/察觉天命剑/神器"""
+    """检测：非主角人物感应/察觉古剑/神器"""
     issues = []
     triggers = cfg["trigger_words"]
     senses = cfg.get("sense_words", [])
@@ -271,41 +271,41 @@ def rule_constitution_valid(text, cfg, world, chars):
 
 
 def rule_constitution_sword_match(text, cfg, world, chars):
-    """检测：只有天命体可感知天命剑"""
+    """检测：只有灵体可感知古剑"""
     issues = []
     legend_id = "constitution_legend_0001"
     legend_chars = [c["id"] for c in chars if c.get("constitution") == legend_id]
     legend_names = [c["name"] for c in chars if c.get("constitution") == legend_id]
     
-    # 检查非天命体角色是否感知天命剑
+    # 检查非灵体角色是否感知古剑
     # FIX 2026-09-30：原 sense_verbs 混装强/弱感知词且一律"同段即判"，与 rule_divine_sense
-    # 修复前相同的误报模式（如"赵无咎看到天命剑"这类正常叙述）。现沿用同一强/弱分级：
+    # 修复前相同的误报模式（如"赵无咎看到古剑"这类正常叙述）。现沿用同一强/弱分级：
     # 强感知词（感应/察觉/听见/听到/心里发毛）保持同段判定；弱感知词（看到/发现/感到/
     # 神色/脸色）收紧为同句判定（人物名、触发词、弱感知词须在同一句内）。
     for para in re.split(r"\n{2,}", text):
-        if "天命剑" not in para and "神器" not in para:
+        if "古剑" not in para and "神器" not in para:
             continue
         for c in chars:
             if c["id"] in legend_chars:
-                continue  # 跳过天命体
+                continue  # 跳过灵体
             if c["name"] not in para:
                 continue
             # 强感知词：同段即判（旧口径）
             if any(v in para for v in _STRONG_SENSE_WORDS):
                 issues.append({
                     "rule": "体质能力越界", "severity": "error",
-                    "detail": f"{c['name']}({c.get('constitution','')})不可感知天命剑"
+                    "detail": f"{c['name']}({c.get('constitution','')})不可感知古剑"
                 })
                 continue  # 同一人同段已判，不再用弱口径重复计数
             # 弱感知词：同句才判
             for sent in re.split(r"[。！？\n]", para):
                 if not sent.strip():
                     continue
-                if c["name"] in sent and ("天命剑" in sent or "神器" in sent) \
+                if c["name"] in sent and ("古剑" in sent or "神器" in sent) \
                         and any(v in sent for v in _WEAK_SENSE_WORDS):
                     issues.append({
                         "rule": "体质能力越界", "severity": "error",
-                        "detail": f"{c['name']}({c.get('constitution','')})不可感知天命剑"
+                        "detail": f"{c['name']}({c.get('constitution','')})不可感知古剑"
                     })
                     break
     return issues

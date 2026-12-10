@@ -20,7 +20,7 @@ from pathlib import Path
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 
-# FIX 2026-10-04：移除天命/my-novel 写死路径，改为按 --project 动态解析。
+# FIX 2026-10-04：移除写死项目路径，改为按 --project 动态解析。
 # 按 project_guard 约定：current/world-packs/ 与 current/characters/ 为项目目录子目录。
 TEAM_ROOT = Path(__file__).resolve().parent.parent
 
@@ -436,7 +436,7 @@ new_info:
 ## [C] 高潮结算
 <!-- climax: L1/L2/L3/L4，outcome: 结果一句话 -->
 climax: L3
-outcome: "萧辰擂台突破至淬体四重，天命剑初显寒芒"
+outcome: "萧辰擂台突破至淬体四重，古剑初显寒芒"
 thrill: L3
 
 ## [E] 收尾钩子+状态变更

@@ -45,7 +45,7 @@ def main():
     try:
         # ---- 正常链路 ----
         section("1. 正常链路 + 层级树（C9c）")
-        rc, out, _ = run(proj, "add-work", "-t", "天命")
+        rc, out, _ = run(proj, "add-work", "-t", "古剑")
         assert "work-0001" in out, f"work ID 应为序列式 work-0001，实际 {out!r}"
         ok("work-0001 序列式 ID")
 

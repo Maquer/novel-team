@@ -172,7 +172,7 @@ python quality-debt.py list --novel-id my-novel --status open
 ```bash
 # 添加待确认条目
 python pending-review.py add --novel-id my-novel --chapter 3 \
-  --category event --content "萧辰触发天命剑剑灵" --confidence 0.75
+  --category event --content "萧辰触发古剑剑灵" --confidence 0.75
 
 # 确认
 python pending-review.py approve --novel-id my-novel --id P001

@@ -82,7 +82,7 @@ EQUIP_BONUSES = {
     "普通": 0.10,
     "稀有": 0.30,
     "史诗": 0.50,
-    "Legendary": 1.00,  # 天命剑级别
+    "Legendary": 1.00,  # 古剑级别
 }
 
 # ─── 心境加成（ch12：临时层，战斗时注入） ───
@@ -247,8 +247,8 @@ def verify_boundary() -> None:
     r = c.calculate()
     checks.append(("低值(淬体一重)", r["final_power"], r["final_power"] > 0))
 
-    # 基准：萧辰（淬体四重，天命剑）
-    c = Character("萧辰", "淬体四重", "天阶下品", "Legendary", "平静", "初出茅庐", "天命剑封印中")
+    # 基准：萧辰（淬体四重，古剑）
+    c = Character("萧辰", "淬体四重", "天阶下品", "Legendary", "平静", "初出茅庐", "古剑封印中")
     r = c.calculate()
     checks.append(("基准(萧辰)", r["final_power"], r["final_power"] > 0))
 
@@ -352,7 +352,7 @@ def main():
     args = parser.parse_args()
 
     # 预设角色
-    char_xiao = Character("萧辰", "淬体四重", "天阶下品", "Legendary", "平静", "初出茅庐", "天命剑封印中")
+    char_xiao = Character("萧辰", "淬体四重", "天阶下品", "Legendary", "平静", "初出茅庐", "古剑封印中")
     char_wang = Character("王大", "淬体四重", "黄阶下品", "普通", "轻敌", "初出茅庐", "欺软怕硬")
     char_su = Character("苏逸", "炼气初期", "玄阶下品", "稀有", "平静", "初出茅庐", "外门佼佼者")
     char_feng = Character("风清扬", "筑基圆满", "天阶中品", "史诗", "平静", "身经百战", "内门首席")

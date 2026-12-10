@@ -120,7 +120,7 @@
       "file": "tools/foreshadow-service.py",
       "usage": "python foreshadow-service.py {add|check|payoff|list}",
       "params": {
-        "add": "--chapter 1 --content 天命剑来历 --tier 1"
+        "add": "--chapter 1 --content 古剑来历 --tier 1"
       },
       "output_format": "json"
     },

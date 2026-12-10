@@ -13,7 +13,7 @@ plot-trace.py — 剧情溯源链（借鉴 AbilityKit Trace 模块）
   一致性检查：事件有无合理前因、后果有无合理前置
 
 使用：
-  python plot-trace.py add --project my-novel --chapter 1 --event "萧辰获得天命剑" --type foreshadow_recall
+  python plot-trace.py add --project my-novel --chapter 1 --event "萧辰获得古剑" --type foreshadow_recall
   python plot-trace.py trace-back --project my-novel --node-id E0010 --depth 3
   python plot-trace.py trace-forward --project my-novel --node-id E0003 --depth 2
   python plot-trace.py check-consistency --project my-novel

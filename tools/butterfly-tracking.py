@@ -9,9 +9,9 @@
 使用：
   python3 butterfly-tracking.py init --novel-id my-novel
   python3 butterfly-tracking.py add-branch --chapter 5 --beat 3 \
-      --description "萧辰决定不使用天命剑" \
-      --original "使用天命剑获胜" \
-      --trigger "萧辰认为天命剑会暴露身份"
+      --description "萧辰决定不使用古剑" \
+      --original "使用古剑获胜" \
+      --trigger "萧辰认为古剑会暴露身份"
   python3 butterfly-tracking.py impact --chapter 8
   python3 butterfly-tracking.py list
 """

@@ -8,7 +8,7 @@ plot-tag.py — 剧情标签系统（借鉴 AbilityKit GameplayTags 模块）
   用于规则配置引用，避免硬编码
 
 小说适配：
-  剧情标签：#复仇线 / #感情线 / #成长线 / #伏笔_天命剑
+  剧情标签：#复仇线 / #感情线 / #成长线 / #伏笔_古剑
   角色标签：#主角 / #反派 / #中立 / #已死
   世界标签：#玄天大陆 / #天剑宗 / #血煞门
   用途：快速检索、批量过滤、剧情线分析
@@ -16,7 +16,7 @@ plot-tag.py — 剧情标签系统（借鉴 AbilityKit GameplayTags 模块）
 使用：
   python plot-tag.py add --project my-novel --tag 复仇线 --parent 主线 --depth 2
   python plot-tag.py query --project my-novel --tag 复仇线
-  python plot-tag.py search --project my-novel --keyword 天命
+  python plot-tag.py search --project my-novel --keyword 古剑
   python plot-tag.py tree --project my-novel
   python plot-tag.py count --project my-novel
 """

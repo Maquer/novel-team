@@ -25,7 +25,7 @@ import argparse
 from pathlib import Path
 from datetime import datetime
 
-# FIX 2026-10-04：移除天命/my-novel 写死路径，按 --novel-id 动态解析。
+# FIX 2026-10-04：移除写死项目路径，按 --novel-id 动态解析。
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECTS_DIR = BASE_DIR / "projects"
 
